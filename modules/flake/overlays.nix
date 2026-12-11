@@ -60,9 +60,9 @@
       config.entrypoint = [ "${self.kubernetes.pause}/bin/pause" ];
     };
 
-    # k3s 1.35 ships nix-snapshotter support (the snapshotter plugin and
+    # k3s 1.36 ships nix-snapshotter support (the snapshotter plugin and
     # the containerd config templates) itself, so its source is unpatched.
-    k3s = super.k3s_1_35.override {
+    k3s = super.k3s_1_36.override {
       buildGoModule = args:
         let
           isFunc = builtins.isFunction args;
@@ -84,9 +84,18 @@
               # unlike preBuild, goModules doesn't inherit it, and the vendor
               # hash stays upstream's. No `|| true`: a patch that stops
               # applying (or is already upstream) fails the build.
+              #
+              # k3s 1.36 vendors containerd 2.3, whose oci.WithUser /
+              # WithAdditionalGIDs go through fsview: the same
+              # containerd/containerd#14199 patch as containerd and nerdctl.
               postConfigure = (args.postConfigure or "") + ''
                 chmod u+w ${checkpointFile} "$(dirname ${checkpointFile})"
                 patch --forward -p1 < ${./patches/containerd-checkpoint-not-found.patch}
+
+                fsview=vendor/github.com/containerd/containerd/v2/internal/fsview
+                chmod u+w $fsview/mount.go $fsview
+                patch --forward -p1 -d vendor/github.com/containerd/containerd/v2 \
+                  < ${./patches/containerd-fsview-child-target.patch}
               '';
             })
           else
