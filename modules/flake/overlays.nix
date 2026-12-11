@@ -60,9 +60,9 @@
       config.entrypoint = [ "${self.kubernetes.pause}/bin/pause" ];
     };
 
-    # k3s 1.36 ships nix-snapshotter support (the snapshotter plugin and
+    # k3s 1.37 ships nix-snapshotter support (the snapshotter plugin and
     # the containerd config templates) itself, so its source is unpatched.
-    k3s = super.k3s_1_36.override {
+    k3s = super.k3s_1_37.override {
       buildGoModule = args:
         let
           isFunc = builtins.isFunction args;
@@ -85,7 +85,7 @@
               # hash stays upstream's. No `|| true`: a patch that stops
               # applying (or is already upstream) fails the build.
               #
-              # k3s 1.36 vendors containerd 2.3, whose oci.WithUser /
+              # k3s 1.36+ vendors containerd 2.3, whose oci.WithUser /
               # WithAdditionalGIDs go through fsview: the same
               # containerd/containerd#14199 patch as containerd and nerdctl.
               postConfigure = (args.postConfigure or "") + ''
