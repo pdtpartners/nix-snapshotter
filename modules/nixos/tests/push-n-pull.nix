@@ -115,7 +115,7 @@ in {
       def collect_coverage(machine):
         coverfiles = machine.succeed("ls /tmp/go-cover").split()
         for coverfile in coverfiles:
-          machine.copy_from_vm(f"/tmp/go-cover/{coverfile}", f"build/go-cover/${config.name}-{machine.name}")
+          machine.copy_from_machine(f"/tmp/go-cover/{coverfile}", f"build/go-cover/${config.name}-{machine.name}")
 
       def wait_for_unit(machine, service, user = "alice"):
         if "rootless" in machine.name:
