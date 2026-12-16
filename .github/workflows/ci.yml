@@ -30,6 +30,7 @@ jobs:
           - image-hello
           - image-redis
           - image-redisWithShell
+          - checks.x86_64-linux.k3s-pause-image
     steps:
       - uses: actions/checkout@v4
       - name: Setup Nix
@@ -46,7 +47,11 @@ jobs:
           - snapshotter-1_7
           - push-n-pull
           - kubernetes
-          - k3s
+          # k3s against each k3s_<minor> package (modules/flake/k3s-minors.nix);
+          # the default `k3s` is one of them.
+          - k3s-1_35
+          - k3s-1_36
+          - k3s-1_37
           - k3s-external
           - k3s-rootless
           - gvisor

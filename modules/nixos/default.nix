@@ -82,13 +82,31 @@ in {
     };
 
     # NixOS tests for nix-snapshotter.
-    nixosTests.snapshotter = import ./tests/snapshotter.nix;
-    nixosTests.snapshotter-1_7 = import ./tests/snapshotter-1_7.nix;
-    nixosTests.push-n-pull = import ./tests/push-n-pull.nix;
-    nixosTests.kubernetes = import ./tests/kubernetes.nix;
-    nixosTests.k3s = import ./tests/k3s.nix;
-    nixosTests.k3s-external = import ./tests/k3s-external.nix;
-    nixosTests.k3s-rootless = import ./tests/k3s-rootless.nix;
-    nixosTests.gvisor = import ./tests/gvisor.nix;
+    nixosTests = {
+      snapshotter = import ./tests/snapshotter.nix;
+      snapshotter-1_7 = import ./tests/snapshotter-1_7.nix;
+      push-n-pull = import ./tests/push-n-pull.nix;
+      kubernetes = import ./tests/kubernetes.nix;
+      k3s = import ./tests/k3s.nix;
+      k3s-external = import ./tests/k3s-external.nix;
+      k3s-rootless = import ./tests/k3s-rootless.nix;
+      gvisor = import ./tests/gvisor.nix;
+    }
+    # k3s and k3s-rootless (the embedded containerd, which is what the k3s
+    # packages patch) against each k3s_<minor> package: k3s-1_36,
+    # k3s-rootless-1_36, ...
+    // lib.listToAttrs (lib.concatMap (minor:
+      let
+        withPackage = test: option: {
+          imports = [ test ];
+          nodes.machine = { pkgs, ... }:
+            lib.setAttrByPath option pkgs."k3s_${minor}";
+        };
+      in [
+        (lib.nameValuePair "k3s-${minor}"
+          (withPackage ./tests/k3s.nix [ "services" "k3s" "package" ]))
+        (lib.nameValuePair "k3s-rootless-${minor}"
+          (withPackage ./tests/k3s-rootless.nix [ "services" "k3s" "rootless" "package" ]))
+      ]) (import ../flake/k3s-minors.nix));
   };
 }
