@@ -8,7 +8,7 @@
 */
 { pkgs, ... }:
 {
-  nodes.machine = {
+  nodes.machine = { config, ... }: let nodeConfig = config; in {
     imports = [
       ../redis-spec.nix
     ];
@@ -20,10 +20,11 @@
       enable = true;
       setKubeConfig = true;
       snapshotter = "nix";
-      # Force k3s listen on IPv4 localhost otherwise it'll bind on a IPv6
-      # address.
+      # The VM's IPv4 address (the default would be IPv6). Not
+      # 127.0.0.1: from k3s 1.37 the apiserver refuses a loopback advertise
+      # address ("cannot use public IP 127.0.0.1 with endpoint reconciler").
       extraFlags = [
-        "--node-ip=127.0.0.1"
+        "--node-ip=${nodeConfig.networking.primaryIPAddress}"
       ];
     };
 
@@ -32,13 +33,13 @@
     ];
   };
 
-  testScript = ''
+  testScript = { nodes, ... }: ''
     start_all()
 
     machine.wait_until_succeeds("kubectl get node $(hostname) | grep -w Ready")
     machine.wait_until_succeeds("kubectl apply -f /etc/kubernetes/redis/")
     machine.wait_until_succeeds("kubectl get pod redis | grep Running")
-    out = machine.wait_until_succeeds("redis-cli -p 30000 ping")
+    out = machine.wait_until_succeeds("redis-cli -h ${nodes.machine.networking.primaryIPAddress} -p 30000 ping")
     assert "PONG" in out
   '';
 }
