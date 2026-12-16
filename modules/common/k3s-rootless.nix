@@ -32,7 +32,7 @@ let
       ExecStart = lib.concatStringsSep " \\\n " (
         [
           # The wrapper swallows PATH for some reason
-          "${pkgs.k3s}/bin/.k3s-wrapped server --rootless"
+          "${cfg.package}/bin/.k3s-wrapped server --rootless"
         ]
         ++ (lib.optional (cfg.configPath != null) "--config ${cfg.configPath}")
         ++ cfg.extraFlags
